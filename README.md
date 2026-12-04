@@ -81,14 +81,9 @@ git clone --recurse-submodules `
   https://github.com/mstan/DragonBallZLegacyOfGokuRecomp.git
 cd DragonBallZLegacyOfGokuRecomp
 
-cmake -S gbarecomp -B gbarecomp/build -G Ninja
-cmake --build gbarecomp/build --target gba_recompile
-gbarecomp/build/gba_recompile --bios path/to/gba_bios.bin `
-  --config gbarecomp/bios/gba_bios.toml `
-  --out gbarecomp/src/runtime/generated_bios
-pwsh tools/regen.ps1
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build --target DragonBallZLegacyOfGokuRecomp
+python gbarecomp/tools/consumer_build.py --project-root . `
+  --rom roms/dragon_ball_z_the_legacy_of_goku_usa.gba --bios path/to/gba_bios.bin `
+  --build-dir build --profile quick
 ```
 
 Generation requires the supported ROM revision and a retail GBA BIOS. Their
@@ -97,9 +92,7 @@ identities and local development paths are documented in
 code, copyrighted inputs, saves, and build output remain local and are never
 committed.
 
-Contributors can run the validation scripts under [`tools/`](tools/) and
-`pwsh tools/make_release.ps1 -Version 0.0.1` to build a sanitized Windows
-package.
+Add `--profile release --package --version X.Y.Z` to the shared build command to create a release package.
 
 ## License
 

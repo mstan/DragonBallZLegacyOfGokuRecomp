@@ -1,91 +1,10 @@
 cmake_minimum_required(VERSION 3.20)
-project(DragonBallZLegacyOfGokuRecomp VERSION 0.0.4 LANGUAGES C CXX)
-
-set(CMAKE_C_STANDARD 11)
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-set(GBARECOMP_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/gbarecomp"
-    CACHE PATH "Path to this game's gbarecomp worktree")
-if(NOT EXISTS "${GBARECOMP_ROOT}/CMakeLists.txt")
-    message(FATAL_ERROR
-        "GBARECOMP_ROOT is not a gbarecomp checkout: ${GBARECOMP_ROOT}")
-endif()
-
-set(GBARECOMP_RUNTIME_UI_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/recomp-ui"
-    CACHE PATH "recomp-ui root used by the live GBA runtime adapter")
-set(RECOMP_UI_ROOT "${GBARECOMP_RUNTIME_UI_ROOT}"
-    CACHE PATH "Path to the shared recomp-ui checkout")
-set(GBARECOMP_ENABLE_MODS ON CACHE BOOL
-    "Enable the built-in Legacy of Goku mod catalog" FORCE)
-
-add_subdirectory("${GBARECOMP_ROOT}" gbarecomp_build EXCLUDE_FROM_ALL)
-
-gbarecomp_collect_generated_sources(GAME_GENERATED_SOURCES
-    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/generated")
-
-add_executable(DragonBallZLegacyOfGokuRecomp
-    src/main.cpp
-    src/legacy_extended_view.cpp
-    src/mods/legacy_adaptive_view_plugin.cpp
-    ${GAME_GENERATED_SOURCES})
-
-set(GAME_RECOMPILED_SOURCES ${GAME_GENERATED_SOURCES})
-list(FILTER GAME_RECOMPILED_SOURCES INCLUDE REGEX
-    "/recompiled_[0-9]+\\.cpp$")
-if(GAME_RECOMPILED_SOURCES)
-    set_source_files_properties(${GAME_RECOMPILED_SOURCES} PROPERTIES
-        COMPILE_OPTIONS "-O1;-g0")
-endif()
-
-target_include_directories(DragonBallZLegacyOfGokuRecomp PRIVATE
-    "${GBARECOMP_ROOT}/src/armv4t"
-    "${GBARECOMP_ROOT}/src/gba"
-    "${GBARECOMP_ROOT}/src/runtime"
-    "${GBARECOMP_ROOT}/src/debug"
-    src)
-
-gbarecomp_target_runtime(DragonBallZLegacyOfGokuRecomp)
-
-target_compile_definitions(DragonBallZLegacyOfGokuRecomp PRIVATE
-    GBARECOMP_DEFAULT_DEBUG_PORT=19887
-    GBARECOMP_WINDOW_TITLE="DragonBallZLegacyOfGokuRecomp"
-    GBARECOMP_DEFAULT_GAME_CONFIG="game.toml")
-
-option(GBAGAME_RECOMP_UI "Build the recomp-ui pre-boot launcher" ON)
-if(GBAGAME_RECOMP_UI)
-    include(${RECOMP_UI_ROOT}/recomp_ui.cmake)
-    add_library(game_launcher_ui STATIC src/game_launcher_boot.cpp)
-    target_include_directories(game_launcher_ui PRIVATE
-        "${GBARECOMP_ROOT}/src/runtime"
-        "${GBARECOMP_ROOT}/src/gba"
-        src)
-    target_compile_definitions(game_launcher_ui PRIVATE
-        GBARECOMP_ENABLE_MODS=1)
-    recomp_target_launcher_ui(game_launcher_ui
-        CONSOLE gba
-        BOXART ${CMAKE_CURRENT_SOURCE_DIR}/recomp/launcher/boxart.tga)
-    find_package(SDL2 REQUIRED)
-    target_link_libraries(game_launcher_ui PUBLIC SDL2::SDL2)
-    if(WIN32)
-        target_link_libraries(game_launcher_ui PUBLIC opengl32)
-    endif()
-    target_link_libraries(DragonBallZLegacyOfGokuRecomp PRIVATE game_launcher_ui)
-    set_property(SOURCE src/main.cpp APPEND PROPERTY
-        COMPILE_DEFINITIONS GBAGAME_RECOMP_UI)
-endif()
-
-set(LEGACY_PRELOADED_MODS "${CMAKE_CURRENT_SOURCE_DIR}/mods/preloaded")
-if(EXISTS "${LEGACY_PRELOADED_MODS}/packages")
-    file(GLOB_RECURSE LEGACY_MOD_MANIFESTS CONFIGURE_DEPENDS
-        "${LEGACY_PRELOADED_MODS}/packages/*.toml")
-    set_property(TARGET DragonBallZLegacyOfGokuRecomp APPEND PROPERTY
-        LINK_DEPENDS ${LEGACY_MOD_MANIFESTS})
-    add_custom_command(TARGET DragonBallZLegacyOfGokuRecomp POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
-            "${LEGACY_PRELOADED_MODS}"
-            "$<TARGET_FILE_DIR:DragonBallZLegacyOfGokuRecomp>/mods"
-        COMMENT "Preloading the Legacy of Goku mod catalog")
-endif()
-
-gbarecomp_target_link_host_stack(DragonBallZLegacyOfGokuRecomp PRIVATE 16777216)
+project(DragonBallZLegacyOfGokuRecomp VERSION 0.0.7 LANGUAGES C CXX)
+set(GBARECOMP_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/gbarecomp" CACHE PATH "Shared engine")
+include("${GBARECOMP_ROOT}/cmake/GbaGame.cmake")
+gbarecomp_add_game(DragonBallZLegacyOfGokuRecomp
+    CONFIG game.toml DEBUG_PORT 19887 WINDOW_TITLE "DragonBallZLegacyOfGokuRecomp"
+    BOXART recomp/launcher/boxart.tga
+    SOURCES src/main.cpp
+        src/legacy_extended_view.cpp
+        src/mods/legacy_adaptive_view_plugin.cpp)
