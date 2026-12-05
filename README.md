@@ -65,9 +65,10 @@ are preserved when updating.
 | GBA control | Keyboard |
 |---|---|
 | D-Pad | Arrow keys |
-| A / B | Z / X |
+| A / B | X / Z |
 | Start | Enter |
-| Select | Backspace |
+| Select | Right Shift |
+| L / R | C / V |
 
 Use **Shift+F1-F9** to save a state and **F1-F9** to load one. Controls can be
 changed from the launcher.
